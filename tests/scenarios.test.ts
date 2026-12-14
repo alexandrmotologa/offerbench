@@ -56,4 +56,27 @@ describe("3-Scenario Budget-Capped Offer Solver", () => {
     expect(scenarios.every((s) => s.budgetExceeded)).toBe(true);
     expect(scenarios[0].budgetDeltaEur).toBeLessThan(0);
   });
+
+  it("maintains Cash-Heavy >= Balanced >= Equity-Upside monotonic order even out of band", () => {
+    const scenarios = buildThreeOfferScenarios({
+      band: l4Band,
+      peers: seed.peers,
+      policy: seed.policy,
+      taxProfile: "MD_IT_PARK",
+      inputMode: "gross",
+      targetAmountEur: 8000,
+      signingBonusEur: 2000,
+    });
+    const [cashHeavy, balanced, equityUpside] = scenarios;
+    expect(cashHeavy.taxResult.grossMonthlyEur).toBeGreaterThanOrEqual(
+      balanced.taxResult.grossMonthlyEur
+    );
+    expect(balanced.taxResult.grossMonthlyEur).toBeGreaterThanOrEqual(
+      equityUpside.taxResult.grossMonthlyEur
+    );
+    expect(equityUpside.equityGrant4YrEur).toBeGreaterThanOrEqual(
+      balanced.equityGrant4YrEur
+    );
+    expect(balanced.compression.guardStatus).toBe("OUT_OF_BAND");
+  });
 });

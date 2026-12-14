@@ -125,17 +125,26 @@ export const CompetingOfferQuoteSchema = z.object({
 });
 export type CompetingOfferQuote = z.infer<typeof CompetingOfferQuoteSchema>;
 
+export const ComponentCurrenciesSchema = z.object({
+  base: CurrencyCodeSchema,
+  bonus: CurrencyCodeSchema,
+  signing: CurrencyCodeSchema,
+  equity: CurrencyCodeSchema,
+});
+export type ComponentCurrencies = z.infer<typeof ComponentCurrenciesSchema>;
+
 export const CompetingOfferTermsSchema = z.object({
   id: z.string().min(1),
   sourceLabel: z.string().min(1).max(160),
   rawText: z.string().min(10).max(15_000),
   currency: CurrencyCodeSchema,
+  componentCurrencies: ComponentCurrenciesSchema.optional(),
   taxProfile: TaxProfileSchema,
   monthlyBaseOriginal: z.number().nonnegative(),
   annualBonusOriginal: z.number().nonnegative(),
   signingBonusOriginal: z.number().nonnegative(),
   fourYearEquityOriginal: z.number().nonnegative(),
-  quotes: z.array(CompetingOfferQuoteSchema),
+  quotes: z.array(CompetingOfferQuoteSchema).max(20),
   engineUsed: AiEngineUsedSchema,
   parsedAt: z.string(),
 });
@@ -210,10 +219,10 @@ export const OfferBenchStateSchema = z.object({
   fxRates: FxRatesSchema,
   activeSimulation: ActiveSimulationSchema,
   activeCompetingOffer: CompetingOfferTermsSchema.nullable(),
-  bands: z.array(SalaryBandSchema).min(1),
-  peers: z.array(InternalPeerSchema),
-  offers: z.array(OfferDraftSchema),
-  auditLog: z.array(AuditEventSchema),
-  outbox: z.array(OutboxMessageSchema),
+  bands: z.array(SalaryBandSchema).min(1).max(100),
+  peers: z.array(InternalPeerSchema).max(250),
+  offers: z.array(OfferDraftSchema).max(250),
+  auditLog: z.array(AuditEventSchema).max(100),
+  outbox: z.array(OutboxMessageSchema).max(100),
 });
 export type OfferBenchState = z.infer<typeof OfferBenchStateSchema>;

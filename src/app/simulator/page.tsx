@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { Check, ArrowUpRight } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { GuardBadge } from "@/components/shared/GuardBadge";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { PeerDotPlot } from "@/components/shared/PeerDotPlot";
 import { buildThreeOfferScenarios } from "@/lib/domain/scenarios";
 import { TAX_PROFILE_LABELS } from "@/lib/domain/tax-engine";
@@ -146,19 +147,13 @@ export default function SimulatorPage() {
                 Switch to {sim.inputMode === "net" ? "Gross" : "Net"}
               </button>
             </div>
-            <input
+            <NumericInput
               id="sim-target"
-              type="number"
               min={500}
               max={50000}
               step={50}
               value={sim.targetAmountEur}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                if (Number.isFinite(v) && v > 0) {
-                  updateSimulation({ targetAmountEur: v });
-                }
-              }}
+              onCommit={(v) => updateSimulation({ targetAmountEur: v })}
               className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2 font-mono text-sm tabular-nums text-[#111827]"
             />
           </div>
@@ -170,19 +165,13 @@ export default function SimulatorPage() {
             >
               Signing Bonus (EUR)
             </label>
-            <input
+            <NumericInput
               id="sim-signing"
-              type="number"
               min={0}
               max={100000}
               step={250}
               value={sim.signingBonusEur}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                if (Number.isFinite(v) && v >= 0) {
-                  updateSimulation({ signingBonusEur: v });
-                }
-              }}
+              onCommit={(v) => updateSimulation({ signingBonusEur: v })}
               className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2 font-mono text-sm tabular-nums text-[#111827]"
             />
           </div>

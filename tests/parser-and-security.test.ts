@@ -23,14 +23,18 @@ describe("Competing Offer Parser, Quote Grounding & Security", () => {
     expect(parsed.quotes.every((q) => q.verified)).toBe(true);
   });
 
-  it("normalizes competing offer into 1-year and 4-year EUR net value", () => {
+  it("normalizes mixed-currency competing offer (RON salary + EUR equity) accurately", () => {
     const seed = createSeedState();
     const parsed = parseCompetingOfferDeterministic(
       COMPETING_OFFER_PRESETS[1].rawText,
       COMPETING_OFFER_PRESETS[1].label
     );
+    expect(parsed.componentCurrencies?.base).toBe("RON");
+    expect(parsed.componentCurrencies?.equity).toBe("EUR");
+
     const normalized = normalizeCompetingOffer(parsed, seed.fxRates, seed.policy);
     expect(normalized.monthlyGrossEur).toBeCloseTo(28500 * 0.201, 1);
+    expect(normalized.fourYearEquityEur).toBe(28000);
     expect(normalized.year4TotalNetEur).toBeGreaterThan(normalized.year1TotalNetEur);
   });
 

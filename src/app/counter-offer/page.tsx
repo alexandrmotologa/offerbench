@@ -86,9 +86,15 @@ export default function CounterOfferPage() {
     );
   }, [state.activeCompetingOffer, state.fxRates, state.policy]);
 
-  const latestApprovedForCandidate = state.offers.find(
+  const matchingApprovedOffer = state.offers.find(
     (o) =>
-      o.candidateName.toLowerCase() === sim.candidateName.trim().toLowerCase()
+      o.approvalStatus === "approved" &&
+      o.candidateName.trim().toLowerCase() ===
+        sim.candidateName.trim().toLowerCase() &&
+      o.bandId === activeBand.id &&
+      o.selectedTier === activeScenario.tier &&
+      o.taxProfile === activeScenario.taxResult.taxProfile &&
+      Math.abs(o.monthlyGrossEur - activeScenario.taxResult.grossMonthlyEur) < 0.05
   );
 
   const hrAutopilotPayload = useMemo(
@@ -98,14 +104,13 @@ export default function CounterOfferPage() {
         candidateEmail: sim.candidateEmail,
         band: activeBand,
         scenario: activeScenario,
-        approvalStatus:
-          latestApprovedForCandidate?.approvalStatus ?? "draft",
-        approvedBy: latestApprovedForCandidate?.approvedBy ?? null,
+        approvalStatus: matchingApprovedOffer ? "approved" : "draft",
+        approvedBy: matchingApprovedOffer?.approvedBy ?? null,
       }),
     [
       activeBand,
       activeScenario,
-      latestApprovedForCandidate,
+      matchingApprovedOffer,
       sim.candidateEmail,
       sim.candidateName,
     ]
@@ -392,9 +397,16 @@ export default function CounterOfferPage() {
         <section className="space-y-6 lg:col-span-6">
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-serif-editorial text-xl font-medium text-[#111827]">
-                Active Package & hr-autopilot Handoff
-              </h2>
+              <div>
+                <h2 className="font-serif-editorial text-xl font-medium text-[#111827]">
+                  Active Package & hr-autopilot Handoff
+                </h2>
+                <p className="mt-0.5 text-xs text-[#4B5563]">
+                  {matchingApprovedOffer
+                    ? `Matches locked approval by ${matchingApprovedOffer.approvedBy}`
+                    : "Draft state (lock on Studio before onboarding release)"}
+                </p>
+              </div>
               <div className="inline-flex rounded-lg border border-[#E5E7EB] bg-[#FAF8F5] p-0.5">
                 {scenarios.map((sc) => (
                   <button

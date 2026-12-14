@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { evaluateCompression } from "@/lib/domain/compression";
 import { createSeedState } from "@/lib/data/seed";
+import { applyDeleteBand, applyDeletePeer } from "@/lib/storage/local-store";
 
 describe("Compa-Ratio & Pay Compression Guardrail", () => {
   const seed = createSeedState();
@@ -59,5 +60,17 @@ describe("Compa-Ratio & Pay Compression Guardrail", () => {
     expect(res.peerCount).toBe(0);
     expect(res.peerPercentile).toBeNull();
     expect(res.guardStatus).toBe("IN_BAND");
+  });
+
+  it("supports safe band and peer deletion without leaving dangling activeSimulation.bandId", () => {
+    const afterPeerDelete = applyDeletePeer(seed, "peer-3");
+    expect(afterPeerDelete.peers.length).toBe(seed.peers.length - 1);
+
+    const afterBandDelete = applyDeleteBand(afterPeerDelete, "band-l4-backend");
+    expect(
+      afterBandDelete.bands.some(
+        (b) => b.id === afterBandDelete.activeSimulation.bandId
+      )
+    ).toBe(true);
   });
 });

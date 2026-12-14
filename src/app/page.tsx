@@ -12,6 +12,7 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { ActionLoader } from "@/components/shared/ActionLoader";
 import { GuardBadge } from "@/components/shared/GuardBadge";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { PeerDotPlot } from "@/components/shared/PeerDotPlot";
 import { buildThreeOfferScenarios } from "@/lib/domain/scenarios";
 import { TAX_PROFILE_LABELS } from "@/lib/domain/tax-engine";
@@ -25,8 +26,14 @@ const APPROVERS = [
 ];
 
 export default function StudioHomePage() {
-  const { state, hydrated, updateSimulation, lockOfferPackage, pushToast } =
-    useOfferBench();
+  const {
+    state,
+    hydrated,
+    updateSimulation,
+    updatePolicyAndFx,
+    lockOfferPackage,
+    pushToast,
+  } = useOfferBench();
   const sim = state.activeSimulation;
 
   const activeBand = useMemo(
@@ -228,6 +235,31 @@ export default function StudioHomePage() {
               </select>
             </div>
 
+            {sim.taxProfile === "CONTRACTOR_B2B" ? (
+              <div>
+                <label
+                  htmlFor="studio-b2b-reserve"
+                  className="block text-xs font-medium text-[#111827]"
+                >
+                  B2B Contractor Tax Reserve (%)
+                </label>
+                <NumericInput
+                  id="studio-b2b-reserve"
+                  min={0}
+                  max={60}
+                  step={1}
+                  value={state.policy.contractorTaxReservePct}
+                  onCommit={(val) =>
+                    updatePolicyAndFx(
+                      { ...state.policy, contractorTaxReservePct: val },
+                      state.fxRates
+                    )
+                  }
+                  className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2 font-mono text-sm tabular-nums text-[#111827]"
+                />
+              </div>
+            ) : null}
+
             <div>
               <div className="flex items-center justify-between gap-2">
                 <label
@@ -267,19 +299,13 @@ export default function StudioHomePage() {
                   </button>
                 </div>
               </div>
-              <input
+              <NumericInput
                 id="studio-target-amount"
-                type="number"
                 min={500}
                 max={50000}
                 step={50}
                 value={sim.targetAmountEur}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  if (Number.isFinite(val) && val > 0) {
-                    updateSimulation({ targetAmountEur: val });
-                  }
-                }}
+                onCommit={(val) => updateSimulation({ targetAmountEur: val })}
                 className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2 font-mono text-sm tabular-nums text-[#111827]"
               />
             </div>
@@ -292,19 +318,13 @@ export default function StudioHomePage() {
                 One-Time Signing Bonus (EUR, amortized over{" "}
                 {state.policy.signingAmortizationYears} yrs)
               </label>
-              <input
+              <NumericInput
                 id="studio-signing-bonus"
-                type="number"
                 min={0}
                 max={100000}
                 step={250}
                 value={sim.signingBonusEur}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  if (Number.isFinite(val) && val >= 0) {
-                    updateSimulation({ signingBonusEur: val });
-                  }
-                }}
+                onCommit={(val) => updateSimulation({ signingBonusEur: val })}
                 className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2 font-mono text-sm tabular-nums text-[#111827]"
               />
             </div>

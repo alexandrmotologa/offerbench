@@ -163,23 +163,37 @@ interface OutboxRow {
   workflow: string;
 }
 
-async function replaceChildRows(
+async function replaceChildRows<T extends { id: string }>(
   table: string,
   workspaceId: string,
-  rows: unknown[]
+  rows: T[]
 ): Promise<void> {
   const encodedWs = encodeURIComponent(workspaceId);
-  await sbFetch(`${table}?workspace_id=eq.${encodedWs}`, {
-    method: "DELETE",
-    headers: { Prefer: "return=minimal" },
-  });
-  if (rows.length > 0) {
-    await sbFetch(table, {
-      method: "POST",
+  if (rows.length === 0) {
+    await sbFetch(`${table}?workspace_id=eq.${encodedWs}`, {
+      method: "DELETE",
       headers: { Prefer: "return=minimal" },
-      body: JSON.stringify(rows),
     });
+    return;
   }
+
+  // Upsert current rows first so an unexpected failure never leaves the workspace empty
+  await sbFetch(`${table}?on_conflict=workspace_id,id`, {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify(rows),
+  });
+
+  const keepList = rows
+    .map((r) => `"${r.id.replace(/[^a-zA-Z0-9_-]/g, "")}"`)
+    .join(",");
+  await sbFetch(
+    `${table}?workspace_id=eq.${encodedWs}&id=not.in.(${encodeURIComponent(keepList)})`,
+    {
+      method: "DELETE",
+      headers: { Prefer: "return=minimal" },
+    }
+  );
 }
 
 export async function saveWorkspaceToSupabase(

@@ -188,6 +188,14 @@ async function callProviderJson(
 
 const LlmCompetingOfferSchema = z.object({
   currency: CurrencyCodeSchema,
+  componentCurrencies: z
+    .object({
+      base: CurrencyCodeSchema,
+      bonus: CurrencyCodeSchema,
+      signing: CurrencyCodeSchema,
+      equity: CurrencyCodeSchema,
+    })
+    .optional(),
   taxProfile: TaxProfileSchema,
   monthlyBaseOriginal: z.number().nonnegative(),
   annualBonusOriginal: z.number().nonnegative(),
@@ -276,6 +284,8 @@ export async function parseCompetingOfferWithAi(params: {
         sourceLabel,
         rawText: rawText.slice(0, 15_000),
         currency: parsed.data.currency,
+        componentCurrencies:
+          parsed.data.componentCurrencies ?? fallback.componentCurrencies,
         taxProfile: parsed.data.taxProfile,
         monthlyBaseOriginal: parsed.data.monthlyBaseOriginal,
         annualBonusOriginal: parsed.data.annualBonusOriginal,

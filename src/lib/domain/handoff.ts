@@ -31,12 +31,17 @@ export function normalizeCompetingOffer(
   fxRates: FxRates,
   policy: PolicyConfig
 ): NormalizedCompetingOffer {
-  const monthlyGrossEur = convertToEur(terms.monthlyBaseOriginal, terms.currency, fxRates);
-  const annualBonusEur = convertToEur(terms.annualBonusOriginal, terms.currency, fxRates);
-  const signingBonusEur = convertToEur(terms.signingBonusOriginal, terms.currency, fxRates);
+  const curBase = terms.componentCurrencies?.base ?? terms.currency;
+  const curBonus = terms.componentCurrencies?.bonus ?? terms.currency;
+  const curSigning = terms.componentCurrencies?.signing ?? terms.currency;
+  const curEquity = terms.componentCurrencies?.equity ?? terms.currency;
+
+  const monthlyGrossEur = convertToEur(terms.monthlyBaseOriginal, curBase, fxRates);
+  const annualBonusEur = convertToEur(terms.annualBonusOriginal, curBonus, fxRates);
+  const signingBonusEur = convertToEur(terms.signingBonusOriginal, curSigning, fxRates);
   const fourYearEquityEur = convertToEur(
     terms.fourYearEquityOriginal,
-    terms.currency,
+    curEquity,
     fxRates
   );
 

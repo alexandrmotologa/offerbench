@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Plus } from "lucide-react";
+import { Download, Pencil, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { TAX_PROFILE_LABELS } from "@/lib/domain/tax-engine";
 import { useOfferBench } from "@/lib/storage/store";
 import {
@@ -10,15 +11,166 @@ import {
   FxRates,
   LevelCode,
   PolicyConfig,
+  SalaryBand,
   SalaryBandSchema,
   TaxProfile,
 } from "@/lib/storage/types";
 import { buildCsvDocument, downloadTextFile } from "@/lib/utils/download";
 
-export default function BandsAndTaxPage() {
-  const { state, upsertBand, addPeer, updatePolicyAndFx, pushToast } =
-    useOfferBench();
+function PolicyAndFxForm({
+  initialPolicy,
+  initialFx,
+  onSave,
+}: {
+  initialPolicy: PolicyConfig;
+  initialFx: FxRates;
+  onSave: (policy: PolicyConfig, fx: FxRates) => void;
+}) {
+  const [policyDraft, setPolicyDraft] = useState<PolicyConfig>(initialPolicy);
+  const [fxDraft, setFxDraft] = useState<FxRates>(initialFx);
 
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(policyDraft, fxDraft);
+      }}
+      className="rounded-2xl border border-[#E5E7EB] bg-white p-5 space-y-3"
+    >
+      <h2 className="font-serif-editorial text-lg font-medium text-[#111827]">
+        Governance Policy & FX Rates
+      </h2>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label
+            htmlFor="pol-pct"
+            className="block text-xs font-medium text-[#111827]"
+          >
+            Compression Alert (P)
+          </label>
+          <NumericInput
+            id="pol-pct"
+            min={50}
+            max={100}
+            value={policyDraft.compressionAlertPercentile}
+            onCommit={(val) =>
+              setPolicyDraft({ ...policyDraft, compressionAlertPercentile: val })
+            }
+            className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="pol-b2b"
+            className="block text-xs font-medium text-[#111827]"
+          >
+            B2B Tax Reserve (%)
+          </label>
+          <NumericInput
+            id="pol-b2b"
+            min={0}
+            max={60}
+            value={policyDraft.contractorTaxReservePct}
+            onCommit={(val) =>
+              setPolicyDraft({ ...policyDraft, contractorTaxReservePct: val })
+            }
+            className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
+          />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label
+            htmlFor="fx-usd"
+            className="block text-xs font-medium text-[#111827]"
+          >
+            1 USD to EUR
+          </label>
+          <NumericInput
+            id="fx-usd"
+            min={0.01}
+            max={20}
+            step={0.001}
+            value={fxDraft.USD}
+            onCommit={(val) => setFxDraft({ ...fxDraft, USD: val })}
+            className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="fx-ron"
+            className="block text-xs font-medium text-[#111827]"
+          >
+            1 RON to EUR
+          </label>
+          <NumericInput
+            id="fx-ron"
+            min={0.001}
+            max={20}
+            step={0.001}
+            value={fxDraft.RON}
+            onCommit={(val) => setFxDraft({ ...fxDraft, RON: val })}
+            className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="fx-mdl"
+            className="block text-xs font-medium text-[#111827]"
+          >
+            1 MDL to EUR
+          </label>
+          <NumericInput
+            id="fx-mdl"
+            min={0.001}
+            max={20}
+            step={0.001}
+            value={fxDraft.MDL}
+            onCommit={(val) => setFxDraft({ ...fxDraft, MDL: val })}
+            className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="fx-gbp"
+            className="block text-xs font-medium text-[#111827]"
+          >
+            1 GBP to EUR
+          </label>
+          <NumericInput
+            id="fx-gbp"
+            min={0.01}
+            max={20}
+            step={0.001}
+            value={fxDraft.GBP}
+            onCommit={(val) => setFxDraft({ ...fxDraft, GBP: val })}
+            className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
+          />
+        </div>
+      </div>
+      <button
+        type="submit"
+        className="no-wrap-control inline-flex w-full items-center justify-center rounded-lg bg-[#065F46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#064E3B]"
+      >
+        Update Policy & FX
+      </button>
+    </form>
+  );
+}
+
+export default function BandsAndTaxPage() {
+  const {
+    state,
+    hydrated,
+    upsertBand,
+    deleteBand,
+    addPeer,
+    deletePeer,
+    updatePolicyAndFx,
+    pushToast,
+  } = useOfferBench();
+
+  const [editingBandId, setEditingBandId] = useState<string | null>(null);
   const [roleTitle, setRoleTitle] = useState("");
   const [department, setDepartment] = useState<Department>("Engineering");
   const [level, setLevel] = useState<LevelCode>("L4");
@@ -27,19 +179,45 @@ export default function BandsAndTaxPage() {
   const [bandMax, setBandMax] = useState(5000);
   const [budgetCap, setBudgetCap] = useState(70000);
 
-  const [peerBandId, setPeerBandId] = useState(state.bands[0]?.id ?? "");
+  const [peerBandId, setPeerBandId] = useState("");
+  const resolvedPeerBandId = state.bands.some((b) => b.id === peerBandId)
+    ? peerBandId
+    : (state.bands[0]?.id ?? "");
+
   const [peerCode, setPeerCode] = useState("ENG-235");
   const [peerBase, setPeerBase] = useState(4400);
   const [peerTax, setPeerTax] = useState<TaxProfile>("MD_IT_PARK");
   const [peerTenure, setPeerTenure] = useState(18);
 
-  const [policyDraft, setPolicyDraft] = useState<PolicyConfig>(state.policy);
-  const [fxDraft, setFxDraft] = useState<FxRates>(state.fxRates);
+  const loadBandIntoEditor = (band: SalaryBand) => {
+    setEditingBandId(band.id);
+    setRoleTitle(band.roleTitle);
+    setDepartment(band.department);
+    setLevel(band.level);
+    setBandMin(band.bandMinEur);
+    setBandMid(band.bandMidEur);
+    setBandMax(band.bandMaxEur);
+    setBudgetCap(band.budgetCapEur);
+  };
 
-  const handleAddBand = (e: React.FormEvent) => {
+  const resetBandForm = () => {
+    setEditingBandId(null);
+    setRoleTitle("");
+    setDepartment("Engineering");
+    setLevel("L4");
+    setBandMin(3600);
+    setBandMid(4300);
+    setBandMax(5000);
+    setBudgetCap(70000);
+  };
+
+  const handleSaveBand = (e: React.FormEvent) => {
     e.preventDefault();
+    const existing = editingBandId
+      ? state.bands.find((b) => b.id === editingBandId)
+      : undefined;
     const candidate = {
-      id: `band-${Date.now()}`,
+      id: existing ? existing.id : `band-${Date.now()}`,
       roleTitle: roleTitle.trim(),
       department,
       level,
@@ -47,8 +225,8 @@ export default function BandsAndTaxPage() {
       bandMidEur: Number(bandMid),
       bandMaxEur: Number(bandMax),
       budgetCapEur: Number(budgetCap),
-      defaultBonusPct: 10,
-      defaultEquityEur: 24000,
+      defaultBonusPct: existing?.defaultBonusPct ?? 10,
+      defaultEquityEur: existing?.defaultEquityEur ?? 24000,
     };
     const checked = SalaryBandSchema.safeParse(candidate);
     if (!checked.success) {
@@ -59,13 +237,13 @@ export default function BandsAndTaxPage() {
       return;
     }
     upsertBand(checked.data);
-    setRoleTitle("");
+    resetBandForm();
   };
 
   const handleAddPeer = (e: React.FormEvent) => {
     e.preventDefault();
     const targetBand =
-      state.bands.find((b) => b.id === peerBandId) ?? state.bands[0];
+      state.bands.find((b) => b.id === resolvedPeerBandId) ?? state.bands[0];
     if (!targetBand || peerCode.trim().length < 2 || peerBase <= 0) {
       pushToast("error", "Enter a valid peer code and positive monthly EUR base.");
       return;
@@ -130,6 +308,8 @@ export default function BandsAndTaxPage() {
     downloadTextFile("offerbench-internal-peers.csv", csv, "text/csv;charset=utf-8");
   };
 
+  const policyKey = `${hydrated}-${JSON.stringify(state.policy)}-${JSON.stringify(state.fxRates)}`;
+
   return (
     <AppShell>
       <div className="mb-6 flex flex-col gap-3 border-b border-[#E5E7EB] pb-5 md:flex-row md:items-end md:justify-between">
@@ -167,7 +347,7 @@ export default function BandsAndTaxPage() {
           Active Compensation Bands ({state.bands.length})
         </h2>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-xs">
+          <table className="w-full min-w-[720px] text-left text-xs">
             <thead>
               <tr className="border-b border-[#E5E7EB] text-[#4B5563]">
                 <th className="py-2.5 pr-3 font-medium">Level</th>
@@ -176,7 +356,8 @@ export default function BandsAndTaxPage() {
                 <th className="px-3 py-2.5 text-right font-medium">Min (EUR)</th>
                 <th className="px-3 py-2.5 text-right font-medium">Mid (EUR)</th>
                 <th className="px-3 py-2.5 text-right font-medium">Max (EUR)</th>
-                <th className="py-2.5 pl-3 text-right font-medium">Annual Budget Cap</th>
+                <th className="px-3 py-2.5 text-right font-medium">Annual Budget Cap</th>
+                <th className="py-2.5 pl-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E7EB]">
@@ -196,8 +377,32 @@ export default function BandsAndTaxPage() {
                   <td className="px-3 py-3 text-right font-mono tabular-nums text-[#4B5563]">
                     {b.bandMaxEur.toLocaleString("en-US")}
                   </td>
-                  <td className="py-3 pl-3 text-right font-mono tabular-nums font-semibold text-[#111827]">
+                  <td className="px-3 py-3 text-right font-mono tabular-nums font-semibold text-[#111827]">
                     EUR {b.budgetCapEur.toLocaleString("en-US")}
+                  </td>
+                  <td className="py-3 pl-3 text-right">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => loadBandIntoEditor(b)}
+                        aria-label={`Edit ${b.level} ${b.roleTitle}`}
+                        className="no-wrap-control inline-flex items-center gap-1 rounded-md border border-[#E5E7EB] bg-[#FAF8F5] px-2 py-1 text-[11px] font-medium text-[#111827] hover:bg-[#F3EFE8]"
+                      >
+                        <Pencil className="h-3 w-3" strokeWidth={1.75} />
+                        Edit
+                      </button>
+                      {state.bands.length > 1 ? (
+                        <button
+                          type="button"
+                          onClick={() => deleteBand(b.id)}
+                          aria-label={`Remove ${b.level} ${b.roleTitle}`}
+                          className="no-wrap-control inline-flex items-center gap-1 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-2 py-1 text-[11px] font-medium text-[#991B1B] hover:bg-red-100"
+                        >
+                          <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+                          Remove
+                        </button>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -206,16 +411,26 @@ export default function BandsAndTaxPage() {
         </div>
       </section>
 
-      {/* Forms: Add Band + Add Internal Peer + Policy/FX */}
+      {/* Forms: Add/Edit Band + Add Internal Peer + Policy/FX */}
       <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Add Band */}
         <form
-          onSubmit={handleAddBand}
+          onSubmit={handleSaveBand}
           className="rounded-2xl border border-[#E5E7EB] bg-white p-5 space-y-3"
         >
-          <h2 className="font-serif-editorial text-lg font-medium text-[#111827]">
-            Add Compensation Band
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-serif-editorial text-lg font-medium text-[#111827]">
+              {editingBandId ? "Edit Compensation Band" : "Add Compensation Band"}
+            </h2>
+            {editingBandId ? (
+              <button
+                type="button"
+                onClick={resetBandForm}
+                className="no-wrap-control text-xs font-medium text-[#4B5563] hover:text-[#111827]"
+              >
+                Cancel Edit
+              </button>
+            ) : null}
+          </div>
           <div>
             <label
               htmlFor="band-role-title"
@@ -280,11 +495,12 @@ export default function BandsAndTaxPage() {
               >
                 Min EUR
               </label>
-              <input
+              <NumericInput
                 id="band-min"
-                type="number"
+                min={500}
+                max={50000}
                 value={bandMin}
-                onChange={(e) => setBandMin(Number(e.target.value))}
+                onCommit={setBandMin}
                 className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
               />
             </div>
@@ -295,11 +511,12 @@ export default function BandsAndTaxPage() {
               >
                 Mid EUR
               </label>
-              <input
+              <NumericInput
                 id="band-mid"
-                type="number"
+                min={500}
+                max={50000}
                 value={bandMid}
-                onChange={(e) => setBandMid(Number(e.target.value))}
+                onCommit={setBandMid}
                 className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
               />
             </div>
@@ -310,11 +527,12 @@ export default function BandsAndTaxPage() {
               >
                 Max EUR
               </label>
-              <input
+              <NumericInput
                 id="band-max"
-                type="number"
+                min={500}
+                max={50000}
                 value={bandMax}
-                onChange={(e) => setBandMax(Number(e.target.value))}
+                onCommit={setBandMax}
                 className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
               />
             </div>
@@ -326,11 +544,12 @@ export default function BandsAndTaxPage() {
             >
               Annual Budget Cap (EUR)
             </label>
-            <input
+            <NumericInput
               id="band-cap"
-              type="number"
+              min={5000}
+              max={1000000}
               value={budgetCap}
-              onChange={(e) => setBudgetCap(Number(e.target.value))}
+              onCommit={setBudgetCap}
               className="mt-1 w-full rounded-lg border bg-white px-3 py-1.5 font-mono text-xs tabular-nums"
             />
           </div>
@@ -339,11 +558,10 @@ export default function BandsAndTaxPage() {
             className="no-wrap-control inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#065F46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#064E3B]"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Save Role Band
+            {editingBandId ? "Update Role Band" : "Save Role Band"}
           </button>
         </form>
 
-        {/* Add Internal Peer */}
         <form
           onSubmit={handleAddPeer}
           className="rounded-2xl border border-[#E5E7EB] bg-white p-5 space-y-3"
@@ -360,7 +578,7 @@ export default function BandsAndTaxPage() {
             </label>
             <select
               id="peer-band"
-              value={peerBandId}
+              value={resolvedPeerBandId}
               onChange={(e) => setPeerBandId(e.target.value)}
               className="mt-1 w-full rounded-lg border bg-white px-3 py-2 text-xs text-[#111827]"
             >
@@ -394,11 +612,12 @@ export default function BandsAndTaxPage() {
               >
                 Monthly Gross (EUR)
               </label>
-              <input
+              <NumericInput
                 id="peer-base"
-                type="number"
+                min={300}
+                max={50000}
                 value={peerBase}
-                onChange={(e) => setPeerBase(Number(e.target.value))}
+                onCommit={setPeerBase}
                 className="mt-1 w-full rounded-lg border bg-white px-3 py-1.5 font-mono text-xs tabular-nums"
               />
             </div>
@@ -431,11 +650,12 @@ export default function BandsAndTaxPage() {
               >
                 Tenure (Months)
               </label>
-              <input
+              <NumericInput
                 id="peer-tenure"
-                type="number"
+                min={0}
+                max={480}
                 value={peerTenure}
-                onChange={(e) => setPeerTenure(Number(e.target.value))}
+                onCommit={setPeerTenure}
                 className="mt-1 w-full rounded-lg border bg-white px-3 py-1.5 font-mono text-xs tabular-nums"
               />
             </div>
@@ -449,144 +669,63 @@ export default function BandsAndTaxPage() {
           </button>
         </form>
 
-        {/* Policy & FX */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            updatePolicyAndFx(policyDraft, fxDraft);
-          }}
-          className="rounded-2xl border border-[#E5E7EB] bg-white p-5 space-y-3"
-        >
-          <h2 className="font-serif-editorial text-lg font-medium text-[#111827]">
-            Governance Policy & FX Rates
-          </h2>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="pol-pct"
-                className="block text-xs font-medium text-[#111827]"
-              >
-                Compression Alert (P)
-              </label>
-              <input
-                id="pol-pct"
-                type="number"
-                min={50}
-                max={100}
-                value={policyDraft.compressionAlertPercentile}
-                onChange={(e) =>
-                  setPolicyDraft({
-                    ...policyDraft,
-                    compressionAlertPercentile: Number(e.target.value),
-                  })
-                }
-                className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="pol-b2b"
-                className="block text-xs font-medium text-[#111827]"
-              >
-                B2B Tax Reserve (%)
-              </label>
-              <input
-                id="pol-b2b"
-                type="number"
-                min={0}
-                max={60}
-                value={policyDraft.contractorTaxReservePct}
-                onChange={(e) =>
-                  setPolicyDraft({
-                    ...policyDraft,
-                    contractorTaxReservePct: Number(e.target.value),
-                  })
-                }
-                className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="fx-usd"
-                className="block text-xs font-medium text-[#111827]"
-              >
-                1 USD to EUR
-              </label>
-              <input
-                id="fx-usd"
-                type="number"
-                step="0.001"
-                value={fxDraft.USD}
-                onChange={(e) =>
-                  setFxDraft({ ...fxDraft, USD: Number(e.target.value) })
-                }
-                className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="fx-ron"
-                className="block text-xs font-medium text-[#111827]"
-              >
-                1 RON to EUR
-              </label>
-              <input
-                id="fx-ron"
-                type="number"
-                step="0.001"
-                value={fxDraft.RON}
-                onChange={(e) =>
-                  setFxDraft({ ...fxDraft, RON: Number(e.target.value) })
-                }
-                className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="fx-mdl"
-                className="block text-xs font-medium text-[#111827]"
-              >
-                1 MDL to EUR
-              </label>
-              <input
-                id="fx-mdl"
-                type="number"
-                step="0.001"
-                value={fxDraft.MDL}
-                onChange={(e) =>
-                  setFxDraft({ ...fxDraft, MDL: Number(e.target.value) })
-                }
-                className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="fx-gbp"
-                className="block text-xs font-medium text-[#111827]"
-              >
-                1 GBP to EUR
-              </label>
-              <input
-                id="fx-gbp"
-                type="number"
-                step="0.001"
-                value={fxDraft.GBP}
-                onChange={(e) =>
-                  setFxDraft({ ...fxDraft, GBP: Number(e.target.value) })
-                }
-                className="mt-1 w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
-              />
-            </div>
-          </div>
-          <button
-            type="submit"
-            className="no-wrap-control inline-flex w-full items-center justify-center rounded-lg bg-[#065F46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#064E3B]"
-          >
-            Update Policy & FX
-          </button>
-        </form>
+        <PolicyAndFxForm
+          key={policyKey}
+          initialPolicy={state.policy}
+          initialFx={state.fxRates}
+          onSave={updatePolicyAndFx}
+        />
+      </section>
+
+      {/* Internal Peers Table */}
+      <section className="mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-5">
+        <h2 className="font-serif-editorial text-xl font-medium text-[#111827]">
+          Internal Peer Benchmarks ({state.peers.length})
+        </h2>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#E5E7EB] text-[#4B5563]">
+                <th className="py-2.5 pr-3 font-medium">Peer Code</th>
+                <th className="px-3 py-2.5 font-medium">Role & Level</th>
+                <th className="px-3 py-2.5 font-medium">Tax Regime</th>
+                <th className="px-3 py-2.5 text-right font-medium">Tenure</th>
+                <th className="px-3 py-2.5 text-right font-medium">Monthly Base</th>
+                <th className="py-2.5 pl-3 text-right font-medium">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E5E7EB]">
+              {state.peers.map((p) => (
+                <tr key={p.id}>
+                  <td className="py-2.5 pr-3 font-mono font-semibold text-[#111827]">
+                    {p.employeeCode}
+                  </td>
+                  <td className="px-3 py-2.5 text-[#111827]">
+                    {p.level} · {p.title}
+                  </td>
+                  <td className="px-3 py-2.5 text-[#4B5563]">{p.taxProfile}</td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#4B5563]">
+                    {p.tenureMonths} mo
+                  </td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums font-medium text-[#111827]">
+                    EUR {p.baseEur.toLocaleString("en-US")}
+                  </td>
+                  <td className="py-2.5 pl-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => deletePeer(p.id)}
+                      aria-label={`Remove peer ${p.employeeCode}`}
+                      className="no-wrap-control inline-flex items-center gap-1 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-2 py-1 text-[11px] font-medium text-[#991B1B] hover:bg-red-100"
+                    >
+                      <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </AppShell>
   );

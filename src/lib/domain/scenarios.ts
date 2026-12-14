@@ -127,48 +127,29 @@ export function buildThreeOfferScenarios(params: {
   const amortizedSigning = round2(signing / amortYears);
   const budgetCap = band.budgetCapEur;
   const remainingAnnualCapAfterSigning = Math.max(0, budgetCap - amortizedSigning);
+  const isIntentionalOutOfBand = anchorGross > band.bandMaxEur;
 
-  // 1. Cash-Heavy: prioritizes monthly base cash, trims variable bonus and equity
-  const cashHeavyTargetGross = Math.min(band.bandMaxEur, round2(anchorGross * 1.08));
-  const cashHeavyMaxAffordableGross = findMaxBaseGrossWithinAnnualPayrollCap(
-    remainingAnnualCapAfterSigning,
-    taxProfile,
-    policy.contractorTaxReservePct
-  );
-  const cashHeavyGross = Math.max(
-    band.bandMinEur,
-    Math.min(cashHeavyTargetGross, Math.max(band.bandMinEur, cashHeavyMaxAffordableGross))
-  );
-  const cashHeavyTax = computeFromGrossMonthly(
-    cashHeavyGross,
-    taxProfile,
-    policy.contractorTaxReservePct
-  );
-  const cashHeavyHeadroom = Math.max(
-    0,
-    remainingAnnualCapAfterSigning - cashHeavyTax.annualEmployerCostEur
-  );
-  const cashHeavyBonus = round2(
-    Math.min(cashHeavyTax.annualGrossEur * (band.defaultBonusPct * 0.4 / 100), cashHeavyHeadroom)
-  );
-  const cashHeavyEquity = 0;
-
-  // 2. Balanced: anchors around candidate target / band mid with standard bonus + equity
-  const balancedDesiredGross = anchorGross;
+  // 2. Balanced: anchors around target/band while honoring budget cap unless simulating out-of-band
   const balancedBonusRatio = band.defaultBonusPct / 100;
   const balancedMaxPayroll = Math.max(
     0,
     remainingAnnualCapAfterSigning - band.defaultEquityEur / 4
   );
-  const balancedMaxGross = findMaxBaseGrossWithinAnnualPayrollCap(
+  const balancedBudgetMaxGross = findMaxBaseGrossWithinAnnualPayrollCap(
     balancedMaxPayroll / (1 + balancedBonusRatio * 0.7),
     taxProfile,
     policy.contractorTaxReservePct
   );
-  const balancedGross = Math.max(
-    band.bandMinEur,
-    Math.min(balancedDesiredGross, Math.max(band.bandMinEur, balancedMaxGross || balancedDesiredGross))
-  );
+  const balancedGross = isIntentionalOutOfBand
+    ? round2(anchorGross)
+    : Math.max(
+        band.bandMinEur,
+        Math.min(
+          band.bandMaxEur,
+          anchorGross,
+          Math.max(band.bandMinEur, balancedBudgetMaxGross || anchorGross)
+        )
+      );
   const balancedTax = computeFromGrossMonthly(
     balancedGross,
     taxProfile,
@@ -178,17 +159,60 @@ export function buildThreeOfferScenarios(params: {
     0,
     remainingAnnualCapAfterSigning - balancedTax.annualEmployerCostEur
   );
-  const balancedBonus = round2(
-    Math.min(balancedTax.annualGrossEur * balancedBonusRatio, balancedHeadroom * 0.55)
-  );
-  const balancedEquity = round2(
-    Math.min(band.defaultEquityEur, Math.max(0, (balancedHeadroom - balancedBonus) * 4))
-  );
+  const balancedBonus = isIntentionalOutOfBand
+    ? round2(balancedTax.annualGrossEur * balancedBonusRatio)
+    : round2(
+        Math.min(balancedTax.annualGrossEur * balancedBonusRatio, balancedHeadroom * 0.55)
+      );
+  const balancedEquity = isIntentionalOutOfBand
+    ? round2(band.defaultEquityEur)
+    : round2(
+        Math.min(band.defaultEquityEur, Math.max(0, (balancedHeadroom - balancedBonus) * 4))
+      );
 
-  // 3. Equity-Upside: trims monthly base slightly within band to maximize 4-year equity grant
-  const equityDesiredGross = Math.max(band.bandMinEur, round2(anchorGross * 0.91));
+  // 1. Cash-Heavy: guarantees cash base >= Balanced, trims variable bonus and sets equity = 0
+  const cashHeavyTargetGross = round2(Math.max(balancedGross, anchorGross * 1.08));
+  const cashHeavyMaxAffordableGross = findMaxBaseGrossWithinAnnualPayrollCap(
+    remainingAnnualCapAfterSigning,
+    taxProfile,
+    policy.contractorTaxReservePct
+  );
+  const cashHeavyGross = isIntentionalOutOfBand
+    ? cashHeavyTargetGross
+    : Math.max(
+        balancedGross,
+        Math.min(
+          band.bandMaxEur,
+          cashHeavyTargetGross,
+          Math.max(balancedGross, cashHeavyMaxAffordableGross)
+        )
+      );
+  const cashHeavyTax = computeFromGrossMonthly(
+    cashHeavyGross,
+    taxProfile,
+    policy.contractorTaxReservePct
+  );
+  const cashHeavyHeadroom = Math.max(
+    0,
+    remainingAnnualCapAfterSigning - cashHeavyTax.annualEmployerCostEur
+  );
+  const cashHeavyBonus = isIntentionalOutOfBand
+    ? round2(cashHeavyTax.annualGrossEur * (band.defaultBonusPct * 0.4 / 100))
+    : round2(
+        Math.min(
+          cashHeavyTax.annualGrossEur * (band.defaultBonusPct * 0.4 / 100),
+          cashHeavyHeadroom
+        )
+      );
+  const cashHeavyEquity = 0;
+
+  // 3. Equity-Upside: guarantees cash base <= Balanced inside band, shifts headroom to 4Y equity
+  const equityGross = Math.max(
+    band.bandMinEur,
+    Math.min(balancedGross, round2(anchorGross * 0.91))
+  );
   const equityTax = computeFromGrossMonthly(
-    equityDesiredGross,
+    equityGross,
     taxProfile,
     policy.contractorTaxReservePct
   );
@@ -196,20 +220,22 @@ export function buildThreeOfferScenarios(params: {
     0,
     remainingAnnualCapAfterSigning - equityTax.annualEmployerCostEur
   );
-  const equityBonus = round2(
-    Math.min(equityTax.annualGrossEur * (band.defaultBonusPct * 0.5 / 100), equityHeadroom * 0.25)
+  const equityBonus = isIntentionalOutOfBand
+    ? round2(equityTax.annualGrossEur * (band.defaultBonusPct * 0.5 / 100))
+    : round2(
+        Math.min(
+          equityTax.annualGrossEur * (band.defaultBonusPct * 0.5 / 100),
+          equityHeadroom * 0.25
+        )
+      );
+  const desiredUpsideEquity = round2(
+    Math.max(balancedEquity * 1.25, band.defaultEquityEur * 1.25)
   );
-  const equityGrant = round2(
-    Math.max(
-      band.defaultEquityEur * 1.25,
-      Math.max(0, (equityHeadroom - equityBonus) * 4)
-    )
-  );
-  const cappedEquityGrant =
-    equityHeadroom > equityBonus
-      ? round2((equityHeadroom - equityBonus) * 4)
-      : round2(band.defaultEquityEur * 0.5);
-  const finalEquityGrant = Math.max(0, Math.min(equityGrant, cappedEquityGrant));
+  const finalEquityGrant = isIntentionalOutOfBand
+    ? desiredUpsideEquity
+    : equityHeadroom > equityBonus
+      ? round2(Math.max(balancedEquity, (equityHeadroom - equityBonus) * 4))
+      : balancedEquity;
 
   const rawDefs: Array<{
     tier: OfferTier;

@@ -28,6 +28,8 @@ export async function GET(req: NextRequest) {
   }
 }
 
+const MAX_WORKSPACE_BODY_BYTES = 512 * 1024; // 512 KB
+
 export async function PUT(req: NextRequest) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
@@ -37,7 +39,15 @@ export async function PUT(req: NextRequest) {
   }
 
   try {
-    const body = (await req.json()) as {
+    const rawBody = await req.text();
+    if (Buffer.byteLength(rawBody, "utf8") > MAX_WORKSPACE_BODY_BYTES) {
+      return NextResponse.json(
+        { configured: true, saved: false, error: "Workspace payload exceeds 512 KB limit." },
+        { status: 413 }
+      );
+    }
+
+    const body = JSON.parse(rawBody) as {
       workspaceId?: string;
       action?: "reset";
       state?: unknown;
@@ -50,6 +60,16 @@ export async function PUT(req: NextRequest) {
     }
 
     const parsedState = OfferBenchStateSchema.parse(body.state);
+    const hasActiveBand = parsedState.bands.some(
+      (b) => b.id === parsedState.activeSimulation.bandId
+    );
+    if (!hasActiveBand) {
+      return NextResponse.json(
+        { configured: true, saved: false, error: "activeSimulation.bandId must reference an existing band." },
+        { status: 400 }
+      );
+    }
+
     await saveWorkspaceToSupabase(workspaceId, parsedState);
     return NextResponse.json({ configured: true, saved: true, workspaceId });
   } catch (err) {

@@ -159,6 +159,10 @@ export function applyLockOfferPackage(
 
   return {
     ...state,
+    activeSimulation: {
+      ...state.activeSimulation,
+      exceptionJustification: "",
+    },
     offers: [newOffer, ...state.offers],
     auditLog: [auditEvent, ...state.auditLog].slice(0, 60),
     outbox: [outboxMsg, ...state.outbox].slice(0, 60),
@@ -203,6 +207,67 @@ export function applyAddPeer(
   return {
     ...state,
     peers: [...state.peers, peer],
+    auditLog: [event, ...state.auditLog].slice(0, 60),
+  };
+}
+
+export function applyDeleteBand(
+  state: OfferBenchState,
+  bandId: string
+): OfferBenchState {
+  if (state.bands.length <= 1) return state;
+  const target = state.bands.find((b) => b.id === bandId);
+  if (!target) return state;
+
+  const nextBands = state.bands.filter((b) => b.id !== bandId);
+  const fallbackBand = nextBands[0];
+  const needsReassign = state.activeSimulation.bandId === bandId;
+  const nextPeers = state.peers.filter((p) => p.bandId !== bandId);
+
+  const event: AuditEvent = {
+    id: `audit-${Date.now()}`,
+    timestamp: new Date().toISOString(),
+    actor: "vp_people",
+    actorName: "VP People",
+    workflow: "band_update",
+    summary: `Removed salary band ${target.level} ${target.roleTitle}.`,
+  };
+
+  return {
+    ...state,
+    selectedBandId: needsReassign ? fallbackBand.id : state.selectedBandId,
+    activeSimulation: needsReassign
+      ? {
+          ...state.activeSimulation,
+          bandId: fallbackBand.id,
+          targetAmountEur: fallbackBand.bandMidEur,
+        }
+      : state.activeSimulation,
+    bands: nextBands,
+    peers: nextPeers,
+    auditLog: [event, ...state.auditLog].slice(0, 60),
+  };
+}
+
+export function applyDeletePeer(
+  state: OfferBenchState,
+  peerId: string
+): OfferBenchState {
+  const target = state.peers.find((p) => p.id === peerId);
+  if (!target) return state;
+
+  const event: AuditEvent = {
+    id: `audit-${Date.now()}`,
+    timestamp: new Date().toISOString(),
+    actor: "vp_people",
+    actorName: "People Analytics",
+    workflow: "band_update",
+    summary: `Removed internal peer benchmark ${target.employeeCode} (${target.level}).`,
+  };
+
+  return {
+    ...state,
+    peers: state.peers.filter((p) => p.id !== peerId),
     auditLog: [event, ...state.auditLog].slice(0, 60),
   };
 }

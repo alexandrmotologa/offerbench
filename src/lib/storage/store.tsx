@@ -14,6 +14,8 @@ import { OfferScenario } from "../domain/scenarios";
 import { RateLimitInfo } from "../ai/rate-limit";
 import {
   applyAddPeer,
+  applyDeleteBand,
+  applyDeletePeer,
   applyLockOfferPackage,
   applySetCompetingOffer,
   applyUpdatePolicyAndFx,
@@ -90,7 +92,9 @@ interface OfferBenchContextValue {
     justification: string;
   }) => Promise<void>;
   upsertBand: (band: SalaryBand) => void;
+  deleteBand: (bandId: string) => void;
   addPeer: (peer: InternalPeer) => void;
+  deletePeer: (peerId: string) => void;
   updatePolicyAndFx: (policy: PolicyConfig, fxRates: FxRates) => void;
   resetWorkspace: () => Promise<void>;
 }
@@ -324,10 +328,30 @@ export function OfferBenchProvider({ children }: { children: React.ReactNode }) 
     [commitState, pushToast]
   );
 
+  const deleteBand = useCallback(
+    (bandId: string) => {
+      if (state.bands.length <= 1) {
+        pushToast("warning", "At least one salary band must remain active.");
+        return;
+      }
+      commitState((prev) => applyDeleteBand(prev, bandId));
+      pushToast("info", "Salary band removed.");
+    },
+    [commitState, pushToast, state.bands.length]
+  );
+
   const addPeer = useCallback(
     (peer: InternalPeer) => {
       commitState((prev) => applyAddPeer(prev, peer));
       pushToast("success", `Added internal peer ${peer.employeeCode}.`);
+    },
+    [commitState, pushToast]
+  );
+
+  const deletePeer = useCallback(
+    (peerId: string) => {
+      commitState((prev) => applyDeletePeer(prev, peerId));
+      pushToast("info", "Internal peer benchmark removed.");
     },
     [commitState, pushToast]
   );
@@ -375,7 +399,9 @@ export function OfferBenchProvider({ children }: { children: React.ReactNode }) 
       setCompetingOffer,
       lockOfferPackage,
       upsertBand,
+      deleteBand,
       addPeer,
+      deletePeer,
       updatePolicyAndFx,
       resetWorkspace,
     }),
@@ -394,7 +420,9 @@ export function OfferBenchProvider({ children }: { children: React.ReactNode }) 
       setCompetingOffer,
       lockOfferPackage,
       upsertBand,
+      deleteBand,
       addPeer,
+      deletePeer,
       updatePolicyAndFx,
       resetWorkspace,
     ]
