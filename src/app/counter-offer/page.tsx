@@ -480,7 +480,7 @@ export default function CounterOfferPage() {
         </div>
 
         <div className="mt-5 overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[560px] text-left text-sm">
             <thead>
               <tr className="border-b border-[#E5E7EB] text-xs text-[#4B5563]">
                 <th className="py-2.5 font-medium">Reward Component</th>

@@ -352,32 +352,32 @@ export default function SimulatorPage() {
             25% 1-year cliff followed by 36 equal monthly tranches across Years 2 to 4.
           </p>
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[440px] text-left text-xs">
               <thead>
                 <tr className="border-b border-[#E5E7EB] text-[#4B5563]">
-                  <th className="py-2.5 font-medium">Vesting Milestone</th>
-                  <th className="py-2.5 text-right font-medium">Vested %</th>
-                  <th className="py-2.5 text-right font-medium">1x Grant</th>
-                  <th className="py-2.5 text-right font-medium">2x Exit</th>
-                  <th className="py-2.5 text-right font-medium">3x Exit</th>
+                  <th className="py-2.5 pr-3 font-medium">Vesting Milestone</th>
+                  <th className="px-2 py-2.5 text-right font-medium">Vested %</th>
+                  <th className="px-2 py-2.5 text-right font-medium">1x Grant</th>
+                  <th className="px-2 py-2.5 text-right font-medium">2x Exit</th>
+                  <th className="py-2.5 pl-2 text-right font-medium">3x Exit</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E7EB]">
                 {activeScenario.vestingSchedule.map((row) => (
                   <tr key={row.year}>
-                    <td className="py-3 font-medium text-[#111827]">
+                    <td className="py-3 pr-3 font-medium text-[#111827]">
                       Year {row.year} {row.year === 1 ? "(Cliff)" : "(Monthly)"}
                     </td>
-                    <td className="py-3 text-right font-mono tabular-nums text-[#4B5563]">
+                    <td className="px-2 py-3 text-right font-mono tabular-nums text-[#4B5563]">
                       {Math.round(row.vestedFraction * 100)}%
                     </td>
-                    <td className="py-3 text-right font-mono tabular-nums font-medium text-[#111827]">
+                    <td className="px-2 py-3 text-right font-mono tabular-nums font-medium text-[#111827]">
                       EUR {row.vestedGrantValue1x.toLocaleString("en-US")}
                     </td>
-                    <td className="py-3 text-right font-mono tabular-nums text-[#065F46]">
+                    <td className="px-2 py-3 text-right font-mono tabular-nums text-[#065F46]">
                       EUR {row.projected2x.toLocaleString("en-US")}
                     </td>
-                    <td className="py-3 text-right font-mono tabular-nums font-semibold text-[#065F46]">
+                    <td className="py-3 pl-2 text-right font-mono tabular-nums font-semibold text-[#065F46]">
                       EUR {row.projected3x.toLocaleString("en-US")}
                     </td>
                   </tr>

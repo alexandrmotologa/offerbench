@@ -167,36 +167,36 @@ export default function BandsAndTaxPage() {
           Active Compensation Bands ({state.bands.length})
         </h2>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[640px] text-left text-xs">
             <thead>
               <tr className="border-b border-[#E5E7EB] text-[#4B5563]">
-                <th className="py-2.5 font-medium">Level</th>
-                <th className="py-2.5 font-medium">Role Title</th>
-                <th className="py-2.5 font-medium">Department</th>
-                <th className="py-2.5 text-right font-medium">Min (EUR)</th>
-                <th className="py-2.5 text-right font-medium">Mid (EUR)</th>
-                <th className="py-2.5 text-right font-medium">Max (EUR)</th>
-                <th className="py-2.5 text-right font-medium">Annual Budget Cap</th>
+                <th className="py-2.5 pr-3 font-medium">Level</th>
+                <th className="px-3 py-2.5 font-medium">Role Title</th>
+                <th className="px-3 py-2.5 font-medium">Department</th>
+                <th className="px-3 py-2.5 text-right font-medium">Min (EUR)</th>
+                <th className="px-3 py-2.5 text-right font-medium">Mid (EUR)</th>
+                <th className="px-3 py-2.5 text-right font-medium">Max (EUR)</th>
+                <th className="py-2.5 pl-3 text-right font-medium">Annual Budget Cap</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E7EB]">
               {state.bands.map((b) => (
                 <tr key={b.id}>
-                  <td className="py-3 font-mono font-semibold text-[#065F46]">
+                  <td className="py-3 pr-3 font-mono font-semibold text-[#065F46]">
                     {b.level}
                   </td>
-                  <td className="py-3 font-medium text-[#111827]">{b.roleTitle}</td>
-                  <td className="py-3 text-[#4B5563]">{b.department}</td>
-                  <td className="py-3 text-right font-mono tabular-nums text-[#4B5563]">
+                  <td className="px-3 py-3 font-medium text-[#111827]">{b.roleTitle}</td>
+                  <td className="px-3 py-3 text-[#4B5563]">{b.department}</td>
+                  <td className="px-3 py-3 text-right font-mono tabular-nums text-[#4B5563]">
                     {b.bandMinEur.toLocaleString("en-US")}
                   </td>
-                  <td className="py-3 text-right font-mono tabular-nums font-medium text-[#111827]">
+                  <td className="px-3 py-3 text-right font-mono tabular-nums font-medium text-[#111827]">
                     {b.bandMidEur.toLocaleString("en-US")}
                   </td>
-                  <td className="py-3 text-right font-mono tabular-nums text-[#4B5563]">
+                  <td className="px-3 py-3 text-right font-mono tabular-nums text-[#4B5563]">
                     {b.bandMaxEur.toLocaleString("en-US")}
                   </td>
-                  <td className="py-3 text-right font-mono tabular-nums font-semibold text-[#111827]">
+                  <td className="py-3 pl-3 text-right font-mono tabular-nums font-semibold text-[#111827]">
                     EUR {b.budgetCapEur.toLocaleString("en-US")}
                   </td>
                 </tr>
