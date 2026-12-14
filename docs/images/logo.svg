@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="squircle-clip">
+      <rect x="24" y="24" width="976" height="976" rx="220" />
+    </clipPath>
+    <linearGradient id="emerald-cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#00f5ff" />
+    </linearGradient>
+    <linearGradient id="amber-optic" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#d97706" />
+    </linearGradient>
+    <filter id="subtle-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.14" />
+    </filter>
+  </defs>
+
+  <rect x="24" y="24" width="976" height="976" rx="220" fill="#ffffff" stroke="#e2e8f0" stroke-width="6" />
+
+  <g clip-path="url(#squircle-clip)">
+    <g transform="translate(512, 512)" filter="url(#subtle-shadow)">
+      <polygon
+        points="0,-390 338,-195 338,195 0,390 -338,195 -338,-195"
+        fill="none"
+        stroke="#0f172a"
+        stroke-width="38"
+        stroke-linejoin="round"
+      />
+      <polygon
+        points="0,-352 305,-176 305,176 0,352 -305,176 -305,-176"
+        fill="none"
+        stroke="#10b981"
+        stroke-width="4.5"
+        opacity="0.5"
+        stroke-dasharray="16, 12"
+      />
+
+      <!-- Watertight Base Silhouette of Origami Owl -->
+      <path
+        d="M 0,-210 L 165,-295 L 185,-155 L 258,-5 L 214,175 L 116,268 L 0,296 L -116,268 L -214,175 L -258,-5 L -185,-155 L -165,-295 Z"
+        fill="#0b0f19"
+      />
+
+      <!-- Swept Feathered Owl Ear-Tufts -->
+      <polygon points="0,-210 165,-295 112,-155 0,-168" fill="#334155" />
+      <polygon points="0,-210 -165,-295 -112,-155 0,-168" fill="#1e293b" />
+      <polygon points="165,-295 185,-155 112,-155" fill="#475569" />
+      <polygon points="-165,-295 -185,-155 -112,-155" fill="#334155" />
+
+      <!-- Owl Heart-Shaped Facial Disc -->
+      <polygon points="0,-168 112,-155 186,-82 146,16 0,46" fill="#475569" />
+      <polygon points="0,-168 -112,-155 -186,-82 -146,16 0,46" fill="#334155" />
+      <polygon points="0,-152 100,-138 164,-76 128,8 0,34" fill="#1e293b" />
+      <polygon points="0,-152 -100,-138 -164,-76 -128,8 0,34" fill="#273447" />
+
+      <!-- Symmetrical Folded Wings -->
+      <polygon points="186,-82 258,-5 214,175 146,16" fill="#334155" />
+      <polygon points="-186,-82 -258,-5 -214,175 -146,16" fill="#1e293b" />
+      <polygon points="146,16 214,175 116,268 76,112" fill="#1e293b" />
+      <polygon points="-146,16 -214,175 -116,268 -76,112" fill="#0f172a" />
+
+      <!-- Breast Plumage & Equilibrium Core -->
+      <polygon points="0,46 146,16 76,112 0,214" fill="#334155" />
+      <polygon points="0,46 -146,16 -76,112 0,214" fill="#475569" />
+      <polygon points="0,78 46,126 0,188 -46,126" fill="url(#emerald-cyan)" opacity="0.92" />
+      <polygon points="0,78 46,126 0,138" fill="#ffffff" opacity="0.28" />
+
+      <!-- Tail Base Facets -->
+      <polygon points="0,214 76,112 116,268 0,296" fill="#1e293b" />
+      <polygon points="0,214 -76,112 -116,268 0,296" fill="#334155" />
+
+      <!-- Owl Brow V-Bridge & Eye Sockets -->
+      <polygon points="0,-138 22,-72 0,-50 -22,-72" fill="#64748b" />
+      <polygon points="24,-96 146,-114 134,-44 36,-50" fill="#0b0f19" />
+      <polygon points="-24,-96 -146,-114 -134,-44 -36,-50" fill="#0b0f19" />
+
+      <!-- Amber-Gold Almond Owl Eyes with Vertical Slit Pupils -->
+      <polygon points="38,-90 132,-102 122,-54 48,-58" fill="url(#amber-optic)" />
+      <polygon points="-38,-90 -132,-102 -122,-54 -48,-58" fill="url(#amber-optic)" />
+      <polygon points="82,-95 94,-97 90,-56 78,-56" fill="#0b0f19" />
+      <polygon points="-82,-95 -94,-97 -90,-56 -78,-56" fill="#0b0f19" />
+
+      <!-- Hooked Owl Beak -->
+      <polygon points="0,-56 24,-30 0,34 -24,-30" fill="#64748b" />
+      <polygon points="0,-56 24,-30 0,34" fill="#94a3b8" />
+    </g>
+  </g>
+</svg>
